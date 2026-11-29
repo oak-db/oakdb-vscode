@@ -1,0 +1,79 @@
+{
+  "name": "oakdb",
+  "displayName": "OakDB",
+  "description": "OakDB's language, colored by its language server",
+  "version": "0.1.0",
+  "publisher": "oak-db",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oak-db/oakdb-vscode"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "oakdb",
+        "aliases": [
+          "OakDB"
+        ],
+        "extensions": [
+          ".oak"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "oakdb",
+        "scopeName": "source.oakdb",
+        "path": "./syntaxes/oakdb.tmLanguage.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "table",
+        "superType": "type",
+        "description": "A table's name."
+      },
+      {
+        "id": "column",
+        "superType": "property",
+        "description": "A column's name."
+      },
+      {
+        "id": "unit",
+        "superType": "keyword",
+        "description": "A TIME's unit, as the s of TIME(s)."
+      }
+    ],
+    "configuration": {
+      "title": "OakDB",
+      "properties": {
+        "oakdb.server.path": {
+          "type": "string",
+          "default": "",
+          "description": "The language server to run. Empty runs the one packaged with the extension, which `make vscode` builds."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[oakdb]": {
+        "editor.semanticHighlighting.enabled": true
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.0"
+  },
+  "scripts": {
+    "package": "vsce package --out oakdb.vsix"
+  }
+}

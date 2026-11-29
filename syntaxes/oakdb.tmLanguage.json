@@ -1,0 +1,22 @@
+{
+  "scopeName": "source.oakdb",
+  "comment": "Only where comments and strings are, which the editor needs before the language server answers: to leave brackets in them out of bracket matching and coloring, and to auto-close quotes outside them. Everything else is colored by the language server's semantic tokens.",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.documentation.oakdb", "match": "///(?!/).*$" },
+        { "name": "comment.line.double-slash.oakdb", "match": "//.*$" },
+        { "name": "comment.block.oakdb", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.single.oakdb", "begin": "'", "end": "'" }
+      ]
+    }
+  }
+}

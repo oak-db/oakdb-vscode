@@ -1,0 +1,4 @@
+/node_modules
+# What packaging builds: the server it bundles, and the package.
+/server
+*.vsix
