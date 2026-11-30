@@ -1,13 +1,27 @@
 {
   "name": "oakdb",
   "displayName": "OakDB",
-  "description": "OakDB's language, colored by its language server",
+  "description": "OakDB's language: highlighting from its language server, for .oak files",
   "version": "0.1.0",
   "publisher": "oak-db",
+  "icon": "images/icon.png",
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "oakdb",
+    "time series",
+    "database",
+    "sql"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/oak-db/oakdb-vscode"
+  },
+  "homepage": "https://github.com/oak-db/oakdb-vscode#readme",
+  "bugs": {
+    "url": "https://github.com/oak-db/oakdb-vscode/issues"
   },
   "private": true,
   "engines": {
@@ -57,7 +71,7 @@
         "oakdb.server.path": {
           "type": "string",
           "default": "",
-          "description": "The language server to run. Empty runs the one packaged with the extension, which `make vscode` builds."
+          "description": "The language server to run. Empty runs the one packaged with the extension."
         }
       }
     },

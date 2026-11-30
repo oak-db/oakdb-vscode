@@ -10,7 +10,8 @@ let client;
 function activate(context) {
   const configured = vscode.workspace.getConfiguration("oakdb").get("server.path");
   // The package bundles the server in `server/`.
-  const command = configured || path.join(context.extensionPath, "server", "lsp");
+  const bundled = process.platform === "win32" ? "lsp.exe" : "lsp";
+  const command = configured || path.join(context.extensionPath, "server", bundled);
   client = new LanguageClient(
     "oakdb",
     "oakdb",

@@ -1,2 +1,4 @@
 .gitignore
+.githooks
+.github
 *.vsix

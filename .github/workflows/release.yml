@@ -1,0 +1,95 @@
+# Run by hand: packages the extension for each platform, each with the language server built from
+# oak-db/oakdb, and publishes them as a GitHub release, tagged with package.json's version. Bump
+# that version first. It then publishes them to the Visual Studio Marketplace, which trusts this
+# workflow (Trusted Publishing), so no token is stored.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      oakdb:
+        description: "The tag of oak-db/oakdb to build the language server from. Leave it empty for the latest release."
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: package (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-24.04 }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: darwin-arm64, runner: macos-15 }
+          - { target: win32-x64, runner: windows-2025 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: extension
+      - name: Pick the server's version
+        id: oakdb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIVEN: ${{ inputs.oakdb }}
+        run: echo "tag=${GIVEN:-$(gh release view -R oak-db/oakdb --json tagName -q .tagName)}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: oak-db/oakdb
+          ref: ${{ steps.oakdb.outputs.tag }}
+          path: oakdb
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.96"
+      - name: Build the language server
+        working-directory: oakdb/lsp
+        run: |
+          cargo build --release --locked
+          mkdir ../../extension/server
+          cp target/release/lsp* ../../extension/server/
+          rm -f ../../extension/server/lsp.d ../../extension/server/lsp.pdb
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Package
+        working-directory: extension
+        run: |
+          npm ci --no-audit --no-fund
+          npx vsce package --target ${{ matrix.target }} --out oakdb-${{ matrix.target }}.vsix
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: extension/oakdb-${{ matrix.target }}.vsix
+
+  release:
+    name: release
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      # For the Marketplace to check that this workflow is the one it trusts.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=v$(node -p 'require("./package.json").version')
+          gh release create "$version" packages/*.vsix --target "$GITHUB_SHA" --title "$version" \
+            --notes "Install the \`.vsix\` for your platform with \`code --install-extension <file>\`."
+      - name: Publish on the Visual Studio Marketplace
+        run: npx vsce publish --oidc --packagePath packages/*.vsix
