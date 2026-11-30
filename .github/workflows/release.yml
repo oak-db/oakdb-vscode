@@ -89,7 +89,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=v$(node -p 'require("./package.json").version')
-          gh release create "$version" packages/*.vsix --target "$GITHUB_SHA" --title "$version" \
-            --notes "Install the \`.vsix\` for your platform with \`code --install-extension <file>\`."
+          # When run again after a failure, it replaces the packages of the release it made.
+          if gh release view "$version" > /dev/null 2>&1; then
+            gh release upload "$version" packages/*.vsix --clobber
+          else
+            gh release create "$version" packages/*.vsix --target "$GITHUB_SHA" --title "$version" \
+              --notes "Install the \`.vsix\` for your platform with \`code --install-extension <file>\`."
+          fi
       - name: Publish on the Visual Studio Marketplace
-        run: npx vsce publish --oidc --packagePath packages/*.vsix
+        # One package at a time, as each needs its own token. Packages already published are skipped.
+        run: |
+          for package in packages/*.vsix; do
+            npx vsce publish --oidc --skip-duplicate --packagePath "$package"
+          done
