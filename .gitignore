@@ -1,4 +1,5 @@
 /node_modules
-# What packaging builds: the server it bundles, and the package.
+# What packaging builds: the server it bundles, the bundled extension, and the package.
+/dist
 /server
 *.vsix

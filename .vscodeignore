@@ -1,4 +1,7 @@
+# Only the bundle, dist/extension.js, ships: it has the dependencies in it.
 .gitignore
 .githooks
 .github
+node_modules
+extension.js
 *.vsix

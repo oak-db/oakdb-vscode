@@ -27,7 +27,7 @@
   "engines": {
     "vscode": "^1.90.0"
   },
-  "main": "./extension.js",
+  "main": "./dist/extension.js",
   "contributes": {
     "languages": [
       {
@@ -85,9 +85,11 @@
     "vscode-languageclient": "^9.0.1"
   },
   "devDependencies": {
-    "@vscode/vsce": "4.1.0"
+    "@vscode/vsce": "4.1.0",
+    "esbuild": "0.28.2"
   },
   "scripts": {
+    "vscode:prepublish": "esbuild extension.js --bundle --minify --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
     "package": "vsce package --out oakdb.vsix"
   }
 }
