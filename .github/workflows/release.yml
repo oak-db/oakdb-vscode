@@ -1,12 +1,15 @@
-# Run by hand: packages the extension for each platform, each with the language server built from
-# oak-db/oakdb, and publishes them as a GitHub release, tagged with package.json's version. Bump
-# that version first. It then publishes them to the Visual Studio Marketplace, which trusts this
-# workflow (Trusted Publishing), so no token is stored.
+# Run by hand with the version to release: packages the extension for each platform, each with the
+# language server built from oak-db/oakdb, and publishes them as a GitHub release tagged with that
+# version. It then publishes them to the Visual Studio Marketplace, which trusts this workflow
+# (Trusted Publishing), so no token is stored.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "The version, such as v1.0.0."
+        required: true
       oakdb:
         description: "The tag of oak-db/oakdb to build the language server from. Leave it empty for the latest release."
         required: false
@@ -15,8 +18,27 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    name: version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Check the version
+        id: check
+        env:
+          GIVEN: ${{ inputs.version }}
+        run: |
+          version=${GIVEN#v}
+          if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "'$GIVEN' isn't a version such as v1.0.0."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   package:
     name: package (${{ matrix.target }})
+    needs: version
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
@@ -60,6 +82,7 @@ jobs:
         working-directory: extension
         run: |
           npm ci --no-audit --no-fund
+          npm pkg set version=${{ needs.version.outputs.version }}
           npx vsce package --target ${{ matrix.target }} --out oakdb-${{ matrix.target }}.vsix
       - uses: actions/upload-artifact@v7
         with:
@@ -68,7 +91,7 @@ jobs:
 
   release:
     name: release
-    needs: package
+    needs: [version, package]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -88,7 +111,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=v$(node -p 'require("./package.json").version')
+          version=v${{ needs.version.outputs.version }}
           # When run again after a failure, it replaces the packages of the release it made.
           if gh release view "$version" > /dev/null 2>&1; then
             gh release upload "$version" packages/*.vsix --clobber
